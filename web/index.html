@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>MOSS Studio</title>
+  <link rel="icon" href="/icon.png">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>
+      <h1>MOSS Studio</h1>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab on" role="tab" id="tabCreate" aria-selected="true">Créer</button>
+      <button class="tab" role="tab" id="tabGallery" aria-selected="false">Galerie</button>
+    </nav>
+    <span class="health" id="health" role="status" title="État de ComfyUI"><i></i><span>connexion…</span></span>
+  </header>
+
+  <div class="view create" id="createView">
+
+  <aside class="controls" aria-label="Réglages">
+
+    <form class="fields" id="form" autocomplete="off">
+      <section>
+        <div class="modes" id="modes" role="radiogroup" aria-label="Type de création">
+          <div class="mode"><input type="radio" name="mode" id="mode-image" value="image" checked><label for="mode-image">Image</label></div>
+          <div class="mode"><input type="radio" name="mode" id="mode-video" value="video"><label for="mode-video">Vidéo</label></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Photo de départ</h2>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Ajouter une photo">
+          <p id="dropIdle">Glisse une photo, colle-la avec Ctrl+V, ou clique pour en choisir une.</p>
+          <img id="preview" class="hidden" alt="Photo de départ">
+          <button type="button" class="drop-clear hidden" id="clear" aria-label="Retirer la photo">Retirer</button>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <div class="original hidden" id="originalBar">
+          <img id="originalThumb" alt="Photo originale">
+          <div>
+            <p>Photo originale mémorisée</p>
+            <button type="button" class="link" id="restoreOriginal">Revenir à l'original</button>
+          </div>
+        </div>
+        <p class="note hidden" id="editNote">Retouche : décris seulement ce qui doit changer. Le format suit celui de ta photo.</p>
+      </section>
+
+      <section id="videoSection" class="hidden">
+        <h2>Durée</h2>
+        <div class="formats duration" id="durations" role="radiogroup" aria-label="Durée"></div>
+        <h2 class="spaced">Format</h2>
+        <div class="formats three" id="videoFormats" role="radiogroup" aria-label="Format vidéo"></div>
+        <p class="note">Vidéo en 24 images par seconde, sans son. La première génération charge le modèle, c'est plus long.</p>
+      </section>
+
+      <section id="modelSection">
+        <h2>Modèle</h2>
+        <div class="choices" id="models" role="radiogroup" aria-label="Modèle"></div>
+      </section>
+
+      <section id="formatSection">
+        <h2>Format</h2>
+        <div class="formats" id="formats" role="radiogroup" aria-label="Format"></div>
+      </section>
+
+      <section>
+        <div class="field-head">
+          <h2><label for="prompt">Prompt</label></h2>
+          <button type="button" class="mic" id="mic" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            <span id="micText">Dicter</span>
+          </button>
+        </div>
+        <textarea id="prompt" rows="5" placeholder="Décris l'image, de préférence en anglais, ou dicte-la avec le micro."></textarea>
+        <label class="check"><input type="checkbox" id="translate" checked> Traduire ma voix en anglais</label>
+      </section>
+
+      <section id="negSection">
+        <h2><label for="neg">Prompt négatif</label></h2>
+        <textarea id="neg" rows="2">worst quality, bad anatomy, watermark, jpeg artifact</textarea>
+      </section>
+
+      <section>
+        <h2><label for="seed">Seed</label></h2>
+        <input id="seed" type="number" min="0" placeholder="Aléatoire">
+        <p class="note">Garde la même seed pour retrouver une image en changeant un mot du prompt.</p>
+      </section>
+    </form>
+
+    <footer class="submit">
+      <button class="primary" id="go" type="submit" form="form">Générer</button>
+      <span class="shortcut">Ctrl + Entrée</span>
+    </footer>
+  </aside>
+
+  <main class="workspace">
+    <div class="stage" id="stage">
+      <div class="invite" id="invite">
+        <h2>Aucune image pour l'instant</h2>
+        <p>Écris un prompt à gauche, ou pars d'un de ces exemples.</p>
+        <ul id="examples"></ul>
+      </div>
+      <figure class="print hidden" id="print">
+        <img id="result" alt="Image générée">
+        <video id="resultVideo" class="hidden" controls loop muted playsinline></video>
+      </figure>
+      <div class="working hidden" id="working" role="status">
+        <div class="bar"><i></i></div>
+        <p id="workingText">Génération en cours</p>
+        <p class="note" id="workingNote"></p>
+      </div>
+    </div>
+
+    <footer class="rail">
+      <p class="exif" id="exif" aria-live="polite">Prêt.</p>
+      <div class="sheet" id="sheet" aria-label="Historique de la session"></div>
+      <div class="actions">
+        <button class="ghost" id="reuse" disabled>Réutiliser</button>
+        <button class="ghost" id="copy" disabled>Copier</button>
+        <button class="solid" id="download" disabled>Télécharger</button>
+      </div>
+    </footer>
+  </main>
+
+  </div>
+
+  <section class="view gallery hidden" id="galleryView" aria-label="Galerie">
+    <div class="gallery-bar">
+      <div>
+        <h2>Galerie</h2>
+        <p class="note" id="galleryInfo"></p>
+      </div>
+      <div class="actions">
+        <button class="ghost" id="galleryRefresh">Actualiser</button>
+        <button class="solid" id="galleryOpen">Ouvrir le dossier</button>
+      </div>
+    </div>
+    <div class="grid" id="galleryGrid"></div>
+    <p class="gallery-empty hidden" id="galleryEmpty">Aucune image enregistrée. Génère une image, puis clique sur Télécharger : elle apparaîtra ici.</p>
+  </section>
+
+  <dialog class="viewer" id="viewer" aria-label="Image">
+    <img id="viewerImg" alt="">
+    <video id="viewerVideo" class="hidden" controls loop playsinline></video>
+    <div class="viewer-bar">
+      <p class="exif" id="viewerInfo"></p>
+      <div class="actions">
+        <button class="ghost" id="viewerPrev" aria-label="Image précédente">‹</button>
+        <button class="ghost" id="viewerNext" aria-label="Image suivante">›</button>
+        <button class="ghost" id="viewerReuse">Réutiliser</button>
+        <button class="ghost" id="viewerCopy">Copier</button>
+        <button class="danger" id="viewerDelete">Supprimer</button>
+        <button class="solid" id="viewerClose">Fermer</button>
+      </div>
+    </div>
+  </dialog>
+</div>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
