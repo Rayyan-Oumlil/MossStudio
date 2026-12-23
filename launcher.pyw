@@ -1,6 +1,7 @@
 """Double-click entry point: starts ComfyUI + the Studio server, opens an app window,
 and shuts both down when the window is closed (frees the GPU)."""
 import ctypes
+import os
 import subprocess
 import sys
 import time
@@ -8,7 +9,7 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).parent
-COMFY_DIR = Path(r"C:\Users\rayya\ComfyUI")
+COMFY_DIR = Path(os.environ.get("MOSS_COMFY_DIR", Path.home() / "ComfyUI"))
 PY = COMFY_DIR / "venv" / "Scripts" / "python.exe"
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 CHROME = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")

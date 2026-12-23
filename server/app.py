@@ -3,7 +3,7 @@ import json
 import logging
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from . import dictation, files, gallery, workflows
 from .comfy import ComfyClient, ComfyError
@@ -26,6 +26,9 @@ CONTENT_TYPES = {
 def resolve_static(url_path: str) -> Path | None:
     """Map a URL to a file inside web/ or assets/, refusing anything that escapes them."""
     rel = "index.html" if url_path == "/" else url_path.lstrip("/")
+    # Checked before touching the disk: on Windows, merely resolving a UNC path contacts the remote host.
+    if any(c in rel for c in "\\:\0") or ".." in PureWindowsPath(rel).parts:
+        return None
     for root in (CONFIG.web_dir, CONFIG.assets_dir):
         candidate = (root / rel).resolve()
         if candidate.is_file() and candidate.is_relative_to(root.resolve()):
@@ -36,6 +39,18 @@ def resolve_static(url_path: str) -> Path | None:
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: object) -> None:  # silence default stderr access log
         log.debug(fmt, *args)
+
+    def _refuse_foreign(self) -> bool:
+        """403 for anything but the app itself: a foreign Host is DNS rebinding, a foreign Origin is CSRF."""
+        port = self.server.server_address[1]
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        origin = self.headers.get("Origin")
+        if (self.headers.get("Host") in hosts
+                and (origin is None or origin in {f"http://{h}" for h in hosts})
+                and self.headers.get("Sec-Fetch-Site") in (None, "same-origin", "none")):
+            return False
+        self._json(403, {"error": "Requête refusée."})
+        return True
 
     # ---- responses
     def _send(self, code: int, body: bytes, content_type: str) -> None:
@@ -51,6 +66,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---- routes
     def do_GET(self) -> None:
+        if self._refuse_foreign():
+            return
         url = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(url.query)
         try:
@@ -123,6 +140,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(500, {"error": f"Enregistrement impossible : {exc}"})
 
     def do_DELETE(self) -> None:
+        if self._refuse_foreign():
+            return
         url = urllib.parse.urlparse(self.path)
         if url.path != "/api/gallery":
             return self._json(404, {"error": "Introuvable."})
@@ -132,6 +151,8 @@ class Handler(BaseHTTPRequestHandler):
         self._json(404, {"error": "Image introuvable."})
 
     def do_POST(self) -> None:
+        if self._refuse_foreign():
+            return
         route = urllib.parse.urlparse(self.path).path
         if route == "/api/gallery/open":
             gallery.open_folder()

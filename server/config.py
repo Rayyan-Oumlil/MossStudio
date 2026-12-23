@@ -13,7 +13,7 @@ class Config:
     host: str = "127.0.0.1"
     port: int = int(os.environ.get("MOSS_PORT", "7860"))
     comfy_url: str = "http://127.0.0.1:8188"
-    comfy_dir: Path = Path(os.environ.get("MOSS_COMFY_DIR", r"C:\Users\rayya\ComfyUI"))
+    comfy_dir: Path = Path(os.environ.get("MOSS_COMFY_DIR", Path.home() / "ComfyUI"))
     web_dir: Path = Path(__file__).resolve().parent.parent / "web"
     assets_dir: Path = Path(__file__).resolve().parent.parent / "assets"
     max_body_bytes: int = 40 * 1024 * 1024
