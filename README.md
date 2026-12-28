@@ -6,6 +6,8 @@ drop a photo and say what should change. The interface is in French.
 
 An independent front end, not affiliated with the MOSS, Wan or ComfyUI teams.
 
+![The studio before the first image (ComfyUI not running)](docs/screenshot.png)
+
 ## What it does
 
 - **Text to image**, in three speeds: 4, 16 or 25 steps.
